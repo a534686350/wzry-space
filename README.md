@@ -1,16 +1,117 @@
-# 王者荣耀空间
+# 王者荣耀空间 · 雷达运营版
 
-王者荣耀雷达运营版项目，包含网页前后台、PHP API、WebSocket 服务部署脚本，以及 Android 悬浮窗 APP 源码。
+雷达**运营版**完整工程：网页前后台 + PHP API + WebSocket 服务部署脚本 + 安卓悬浮窗 APP 源码，
+带云服务器一键部署、APK 自动打包发布、GitHub / Gitee 双远端同步。
+
+> 只要纯源码、想快速起一套能跑的雷达站？看 **[wzry](https://github.com/a534686350/wzry)**。
+> 本仓库是**运营向**的完整工程：包含发布包、打包脚本、部署器和工作记录。
+
+---
+
+## 和 wzry 仓库的区别
+
+| | [wzry](https://github.com/a534686350/wzry) | 本仓库 wzry-space |
+|---|---|---|
+| 定位 | 干净源码，三套后端实现 | 运营版工程，含发布包与自动化 |
+| 后端 | Python 中转 / Java(Netty) / PHP | PHP API + WebSocket 服务 |
+| 网页 | 新版 dist（Vue 打包） | 网页前后台（含管理后台） |
+| APP | 成品 APK | **APP 源码 + 打包脚本**（含签名配置） |
+| 部署 | `install.sh` | 云服务器一键脚本 + 图形化部署器 |
+| 同步 | — | GitHub / Gitee 双远端自动同步 |
+
+---
+
+## 架构
+
+```
+                    ┌──────────────────────────────┐
+   浏览器 ──80/443──>│  网页前后台/（PHP 站点 + API） │
+                    │   ├─ 前台：房间列表 / 战术地图 │
+                    │   └─ 后台：卡密 / 公告 / 配置  │
+                    └───────────┬──────────────────┘
+                                │ WS
+                    ┌───────────▼──────────────────┐
+   APP（悬浮窗）────>│  WebSocket 服务（数据中转）    │
+                    └───────────┬──────────────────┘
+                                │ TCP 上报
+                         采集端 / 客户端
+```
+
+---
 
 ## 目录
 
-- `网页前后台/`：可部署的网站发布包，包含后台、API、资源和 APK 下载目录。
-- `APP/`：开发与部署工作目录，包含 Android 工程和服务端脚本。
-- `APP/wzry_overlay_apk/`：Android APP 源码与打包脚本。
+| 路径 | 内容 |
+|---|---|
+| `网页前后台/` | 可部署的网站发布包：后台、API、静态资源、APK 下载目录 |
+| `网页源码/` | 网页源文件（开发用） |
+| `APP/` | Android 开发与部署工作目录 |
+| `APP/wzry_overlay_apk/` | 悬浮窗 APP 源码与打包脚本（`yuanma/` 为工程目录） |
+| `scripts/` | 服务端脚本，含 `cloud-install.sh` 云服务器一键安装 |
+| `一键部署器/` | 图形化部署工具 |
+| `数据远程端/` | 远程数据源对接 |
+| `图标/` | 应用图标与站点图标 |
+| `工作记录/` | 版本变更、排障记录 |
+| `CLOUD_INSTALL.md` | 云服务器部署完整教程 |
+| `INSTALL_COMMANDS.md` | 常用安装命令速查 |
+| `REMOTE_UPDATE.md` | 远程更新机制说明 |
+| `sync-remotes.ps1` | GitHub / Gitee 双远端同步脚本 |
+| `build-apk-gui.bat` | 图形化打包入口 |
 
-## 敏感配置
+---
 
-以下文件不会提交到 Git，请在服务器或本机自行配置：
+## 快速开始
+
+### 1. 云服务器一键搭建
+
+```bash
+# 脚本：scripts/cloud-install.sh，完整教程见 CLOUD_INSTALL.md
+bash scripts/cloud-install.sh
+```
+
+装完会得到：网页地址、后台地址、数据 WS 端口。**云安全组要放行对应端口**。
+
+### 2. 手动部署
+
+```bash
+# 1) 网页包传到站点根目录
+#    把 网页前后台/ 内容铺到 /www/wwwroot/你的站点/
+# 2) 配置 PHP 站点（PHP 8.x）+ 数据库
+# 3) 启动 WebSocket 服务
+# 4) 后台登录，生成卡密、改公告
+```
+
+### 3. 打包发布 APP
+
+Windows PowerShell：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "APP\wzry_overlay_apk\build-and-publish-release.ps1"
+```
+
+产物自动复制到：
+
+```text
+网页前后台/apk/ALinRadar-v6.1.11.apk
+```
+
+### 4. 双远端同步（GitHub + Gitee）
+
+```powershell
+# 普通同步
+powershell -ExecutionPolicy Bypass -File ".\sync-remotes.ps1" -CommitMessage "Update release"
+
+# 打包 + 提交 + 同步一步到位
+powershell -ExecutionPolicy Bypass -File ".\sync-remotes.ps1" -BuildApk -CommitMessage "Release v6.1.12"
+```
+
+脚本先推 Gitee 再推 GitHub；GitHub 普通 `git push` 因网络失败时，会自动改用 GitHub Git Data API 同步。
+
+---
+
+## 敏感配置（不进 Git）
+
+以下文件请在服务器或本机自行创建：
 
 - `APP/auth/config.php`
 - `网页前后台/auth/config.php`
@@ -18,66 +119,27 @@
 - `APP/wzry_overlay_apk/keystore.properties`
 - `APP/wzry_overlay_apk/*.keystore`
 
-Android 签名配置请复制 `APP/wzry_overlay_apk/keystore.properties.example` 为 `keystore.properties` 后填写。
+Android 签名：复制 `APP/wzry_overlay_apk/keystore.properties.example` → `keystore.properties` 后填自己的 keystore 信息。
 
-## 打包发布 APP
+---
 
-在 Windows PowerShell 中运行：
+## 常见问题
 
-```powershell
-powershell -ExecutionPolicy Bypass -File "APP\wzry_overlay_apk\build-and-publish-release.ps1"
-```
+**Q：网页能开但房间列表是 0？**
+A：房间由客户端/采集端上报填充，服务端不自己抓。确认上报端口已放行、采集端在推。
 
-脚本会构建 release APK，并复制到：
+**Q：APP 装好连不上？**
+A：端口要和网页分开（网页走 80/443，数据走独立端口）；云安全组放行数据端口；APP 里填服务器 IP 或域名。
 
-```text
-网页前后台/apk/ALinRadar-v6.1.11.apk
-```
+**Q：同步到 GitHub 老是失败？**
+A：用 `sync-remotes.ps1`，它会在 `git push` 失败时自动走 Git Data API。
 
-## 同步到 GitHub 和 Gitee
+**Q：APK 打包报签名错误？**
+A：检查 `keystore.properties` 是否存在且路径、密码正确；keystore 文件不要提交到仓库。
 
-当前远程仓库：
+---
 
-- GitHub: `https://github.com/a534686350/wzry-space`
-- Gitee: `https://gitee.com/hl515/wzry-space`
+## 说明
 
-普通同步：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File ".\sync-remotes.ps1" -CommitMessage "Update release"
-```
-
-打包、提交、同步一步完成：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File ".\sync-remotes.ps1" -BuildApk -CommitMessage "Release v6.1.12"
-```
-
-脚本会先推送 Gitee，再推送 GitHub；如果 GitHub 普通 `git push` 因网络失败，会自动改用 GitHub Git Data API 同步内容。
-
-## 云服务器 SSH 一键搭建
-
-一键安装脚本位于 `scripts/cloud-install.sh`，完整教程见 `CLOUD_INSTALL.md`。
-可直接复制的 SSH 命令见 `INSTALL_COMMANDS.md`。
-
-服务器 SSH 里执行后一切按提示填写，包含授权码、域名、数据库密码、后台账号密码：
-
-```bash
-SRC=github; (curl -fsSL --connect-timeout 8 --max-time 25 https://raw.githubusercontent.com/a534686350/wzry-space/main/scripts/cloud-install.sh -o /tmp/wzry-install.sh || { SRC=gitee; curl -fsSL --connect-timeout 8 --max-time 25 https://gitee.com/hl515/wzry-space/raw/main/scripts/cloud-install.sh -o /tmp/wzry-install.sh; }) && bash /tmp/wzry-install.sh --source "$SRC"
-```
-
-服务器后续 SSH 远程更新源码：
-
-```bash
-SRC=github; (curl -fsSL --connect-timeout 8 --max-time 25 https://raw.githubusercontent.com/a534686350/wzry-space/main/scripts/cloud-update.sh -o /tmp/wzry-update.sh || { SRC=gitee; curl -fsSL --connect-timeout 8 --max-time 25 https://gitee.com/hl515/wzry-space/raw/main/scripts/cloud-update.sh -o /tmp/wzry-update.sh; }) && bash /tmp/wzry-update.sh --source "$SRC"
-```
-
-## 远程更新
-
-后台的 APP 远程管理支持配置：
-
-- 主 APK 地址
-- GitHub APK 直链
-- Gitee APK 直链
-
-APP 会优先尝试主地址，失败后自动切换备用线路。更多说明见 `REMOTE_UPDATE.md`。
+- 所有账号、密钥、服务器地址均为占位符，部署时填自己的。
+- 仅用于学习与自建服务，请遵守平台协议与当地法律法规。
